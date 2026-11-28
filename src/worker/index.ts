@@ -314,7 +314,7 @@ app.post('/api/grupos/:id/documentos', async (c) => {
 
 // Documentos de Crédito del grupo: autorización, conciliación, reportes de Opera y extraordinarios.
 app.post('/api/grupos/:id/documentos-credito', async (c) => {
-  exigir(c, 'credito');
+  exigir(c, 'credito', 'admin');
   const id = uuid(c.req.param('id'));
   const tipo = c.req.query('tipo') || '';
   if (!DOCS_CREDITO.includes(tipo)) throw new ErrorApi(400, 'Tipo de documento inválido.');
@@ -360,7 +360,7 @@ app.get('/api/documentos-credito/:id/archivo', async (c) => {
 });
 
 app.post('/api/grupos/:id/folio-maestra', async (c) => {
-  exigir(c, 'credito');
+  exigir(c, 'credito', 'admin');
   const id = uuid(c.req.param('id'));
   const b = await c.req.json().catch(() => ({}));
   await c.get('db').rpc('registrar_folio_maestra', { p_grupo: id, p_folio: texto(b.folio, 60), p_nota: texto(b.nota, 500, false) || null });
@@ -386,7 +386,7 @@ app.get('/api/documentos-grupo/:id/archivo', async (c) => {
 });
 
 app.post('/api/grupos/:id/verificacion', async (c) => {
-  exigir(c, 'impuestos');
+  exigir(c, 'impuestos', 'admin');
   const id = uuid(c.req.param('id'));
   const b = await c.req.json().catch(() => ({}));
   const punto = Number(b.punto);
@@ -396,7 +396,7 @@ app.post('/api/grupos/:id/verificacion', async (c) => {
 });
 
 app.post('/api/grupos/:id/riesgo', async (c) => {
-  exigir(c, 'impuestos');
+  exigir(c, 'impuestos', 'admin');
   const id = uuid(c.req.param('id'));
   const b = await c.req.json().catch(() => ({}));
   if (!['bajo', 'medio', 'alto'].includes(b.nivel)) throw new ErrorApi(400, 'Elige el nivel de riesgo.');
@@ -462,7 +462,7 @@ app.get('/api/grupos/:id', async (c) => {
 });
 
 app.post('/api/grupos/:id/monto', async (c) => {
-  exigir(c, 'credito');
+  exigir(c, 'credito', 'admin');
   const id = uuid(c.req.param('id'));
   const b = await c.req.json().catch(() => ({}));
   await c.get('db').rpc('registrar_monto', { p_grupo: id, p_valor: texto(b.valor, 40), p_nota: texto(b.nota, 500) });
@@ -470,7 +470,7 @@ app.post('/api/grupos/:id/monto', async (c) => {
 });
 
 app.post('/api/grupos/:id/factura', async (c) => {
-  exigir(c, 'impuestos');
+  exigir(c, 'impuestos', 'admin');
   const id = uuid(c.req.param('id'));
   const b = await c.req.json().catch(() => ({}));
   const tipo = b.tipo === 'personal' ? 'personal' : 'evento';

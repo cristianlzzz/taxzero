@@ -363,7 +363,7 @@ function pantallaGrupo(datos) {
       ${rol() === 'frontdesk' ? '' : expedienteEvento(datos)}
       ${extraGrupo(g, montos, facturas)}
       ${['credito', 'impuestos', 'admin'].includes(rol()) ? documentosCredito(datos) : ''}
-      ${rol() === 'impuestos' ? verificacionGrupo(datos) : ''}
+      ${['impuestos', 'admin'].includes(rol()) ? verificacionGrupo(datos) : ''}
       <div class="tablero-bar hues-bar">
         <label class="filtro-hues"><span>Filtrar</span><select id="h-filtro" data-g="${g.id}" aria-label="Filtrar por estado">${filtros.map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}${k === 'todos' ? ` (${expedientes.length})` : k === 'mios' ? ` (${expedientes.filter(enCola).length})` : k in ESTADOS ? ` (${expedientes.filter((e) => e.estado === k).length})` : ''}</option>`).join('')}</select></label>
         ${expedientes.length ? `<input type="search" id="h-buscar" class="buscar" data-g="${g.id}" placeholder="Buscar nombre, país, habitación, reservación" value="${esc(busq)}" aria-label="Buscar huésped" autocomplete="off">` : ''}
@@ -418,9 +418,9 @@ function expedienteEvento({ evento = [], docs_grupo: docs = [] }) {
 }
 
 // Crédito: documentos que respaldan la devolución y folio de la cuenta maestra en Opera.
-// Impuestos y Administración los consultan; solo Crédito sube y registra.
+// Impuestos los consulta; Crédito y Administración suben y registran.
 function documentosCredito({ docs_credito: docs = [], folios_maestra: folios = [] }) {
-  const sube = rol() === 'credito';
+  const sube = ['credito', 'admin'].includes(rol());
   const filas = DOCS_CREDITO.map(([t, label, ayuda]) => {
     const arch = docs.filter((d) => d.tipo === t).reverse();
     const lista = arch.length
@@ -469,10 +469,12 @@ function verificacionGrupo({ verificacion = [], riesgos = [] }) {
   </div>`;
 }
 
+// Monto (lo registra Crédito) y facturas (las registra Impuestos). Administración ve y edita ambos;
+// Crédito consulta las facturas sin poder cambiarlas.
 function extraGrupo(g, montos, facturas) {
   const ultimo = montos[montos.length - 1];
   const fact = facturas[facturas.length - 1];
-  if (rol() === 'credito') {
+  const tarjetaMonto = () => {
     const hist = montos.slice().reverse().map((m, i) => `<li><div>${i ? `<s>${esc(m.valor)}</s> <span class="muted">(anterior)</span>` : esc(m.valor)}</div><div class="t">${fmt(m.ts)} · ${esc(m.registrado_por_nombre)}</div><span class="m nota-gris">${esc(m.nota)}</span></li>`).join('');
     return `<div class="card flat stack">
       <div class="row space-between"><div><p class="eyebrow">Monto final de devolución del grupo</p>
@@ -480,8 +482,8 @@ function extraGrupo(g, montos, facturas) {
         <button class="btn primary" data-a="monto">${ultimo ? 'Registrar un monto nuevo' : 'Registrar monto'}</button></div>
       <p class="note">Cada huésped pagó su propia cuenta; revisa su comprobante en cada expediente. La plataforma no calcula este monto: regístralo tal como lo autorizó Cuentas por pagar.</p>
       ${hist ? `<ol class="log">${hist}</ol>` : ''}</div>`;
-  }
-  if (rol() === 'impuestos') {
+  };
+  const tarjetaFacturas = (edita) => {
     const linea = (tipo, titulo) => {
       const fs = facturas.filter((f) => (f.tipo || 'evento') === tipo);
       const u = fs[fs.length - 1];
@@ -489,12 +491,17 @@ function extraGrupo(g, montos, facturas) {
         ${fs.length > 1 ? `<span class="note block">Anteriores: ${fs.slice(0, -1).reverse().map((f) => esc(f.folio)).join(', ')}</span>` : ''}</dd></div>`;
     };
     return `<div class="card flat stack">
-      <div class="row space-between"><div><p class="eyebrow">Facturas del grupo</p><p class="note">Días del evento con estímulo en un CFDI; días personales y consumos no vinculados al 16% en otro. Nunca en una sola factura.</p></div>
-      <button class="btn" data-a="factura">Registrar folio</button></div>
+      <div class="row space-between"><div><p class="eyebrow">Facturas del grupo</p><p class="note">${edita
+        ? 'Días del evento con estímulo en un CFDI; días personales y consumos no vinculados al 16% en otro. Nunca en una sola factura.'
+        : 'Folios que registra Impuestos. Solo consulta: los días del evento con estímulo van en un CFDI y los días personales al 16% en otro.'}</p></div>
+      ${edita ? '<button class="btn" data-a="factura">Registrar folio</button>' : ''}</div>
       <dl class="info">${linea('evento', 'Factura del evento (estímulo)')}${linea('personal', 'Factura de días personales (16%)')}
-        <div><dt>Monto registrado por Crédito</dt><dd>${ultimo ? esc(ultimo.valor) : 'Pendiente'}</dd></div></dl></div>`;
-  }
-  if (['grupos', 'admin'].includes(rol()) && (ultimo || fact)) {
+        ${rol() === 'impuestos' ? `<div><dt>Monto registrado por Crédito</dt><dd>${ultimo ? esc(ultimo.valor) : 'Pendiente'}</dd></div>` : ''}</dl></div>`;
+  };
+  if (rol() === 'admin') return tarjetaMonto() + tarjetaFacturas(true);
+  if (rol() === 'credito') return tarjetaMonto() + tarjetaFacturas(false);
+  if (rol() === 'impuestos') return tarjetaFacturas(true);
+  if (rol() === 'grupos' && (ultimo || fact)) {
     return `<div class="card flat"><dl class="info">
       <div><dt>Monto registrado por Crédito</dt><dd>${ultimo ? esc(ultimo.valor) : 'Sin registrar'}</dd></div>
       <div><dt>Folio de factura</dt><dd class="mono">${fact ? esc(fact.folio) : 'Sin registrar'}</dd></div></dl></div>`;
