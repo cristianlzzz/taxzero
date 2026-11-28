@@ -83,6 +83,7 @@ export function indiceExcel(p, lista, faltantes = []) {
     ['Empresa', g.empresa],
     ['Código de grupo en Opera', g.codigo_opera || ''],
     ['Llegada y salida oficiales', `${dateTxt(g.llegada)} al ${dateTxt(g.salida)}`],
+    ['Inicio del evento', g.inicio_evento ? dateTxt(g.inicio_evento) : 'Sin capturar'],
     ['Evento', ev ? `${TIPOS_EVENTO[ev.tipo] || ev.tipo} de ${ev.organizador}${ev.pais ? ` (${ev.pais})` : ''}` : 'Sin capturar'],
     ['Folio de la cuenta maestra en Opera', p.folio_maestra || 'Sin capturar'],
     ['Descargado', `${fmt(p.descargado.en)} por ${p.descargado.por}`],

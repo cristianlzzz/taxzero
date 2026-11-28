@@ -212,6 +212,11 @@ function datosGrupo(b: any) {
   const llegada = fecha(b.llegada);
   const salida = fecha(b.salida);
   if (salida < llegada) throw new ErrorApi(400, 'La salida no puede ser antes de la llegada.');
+  // Inicio del evento: puede ser distinto a la llegada (llegan el 25, el evento empieza el 27).
+  const inicio = b.inicio_evento ? fecha(b.inicio_evento) : null;
+  if (inicio && (inicio < llegada || inicio > salida)) {
+    throw new ErrorApi(400, 'El inicio del evento debe estar entre la llegada y la salida oficiales.');
+  }
   const est = b.estimados === '' || b.estimados == null ? null : Number(b.estimados);
   if (est !== null && (!Number.isInteger(est) || est < 1 || est > 5000)) {
     throw new ErrorApi(400, 'Los huéspedes estimados deben ser un número entre 1 y 5000.');
@@ -223,6 +228,7 @@ function datosGrupo(b: any) {
     p_codigo_opera: texto(b.codigo_opera, 60, false),
     p_llegada: llegada,
     p_salida: salida,
+    p_inicio_evento: inicio,
     p_estimados: est,
   };
 }
@@ -231,6 +237,7 @@ app.post('/api/grupos', async (c) => {
   exigir(c, 'grupos', 'admin');
   const b = await c.req.json().catch(() => ({}));
   const datos = datosGrupo(b);
+  if (!datos.p_inicio_evento) throw new ErrorApi(400, 'Escribe la fecha de inicio del evento.');
   // La fecha de hoy se toma en hora de Cancún, no en la del equipo de quien captura.
   if (datos.p_llegada < hoyLocal()) throw new ErrorApi(400, 'La llegada no puede ser anterior a hoy.');
   const id = await c.get('db').rpc<string>('crear_grupo', datos);
@@ -633,7 +640,7 @@ app.get('/api/grupos/:id/impresion', async (c) => {
   exigir(c, 'impuestos', 'admin');
   const id = uuid(c.req.param('id'));
   const db = c.get('db');
-  const [grupo] = await db.select(`grupos?id=eq.${id}&select=id,folio,nombre,empresa,codigo_opera,llegada,salida`);
+  const [grupo] = await db.select(`grupos?id=eq.${id}&select=id,folio,nombre,empresa,codigo_opera,llegada,salida,inicio_evento`);
   if (!grupo) throw new ErrorApi(404, 'El grupo no existe.');
   const expedientes = await db.select(
     `expedientes?grupo_id=eq.${id}&select=id,folio,nombre,apellidos,nacionalidad,pasaporte,pasaporte_vence,habitacion,reservacion,estado&order=apellidos.asc,nombre.asc`,
@@ -674,7 +681,7 @@ app.get('/api/grupos/:id/paquete', async (c) => {
   exigir(c, 'impuestos', 'admin');
   const id = uuid(c.req.param('id'));
   const db = c.get('db');
-  const [grupo] = await db.select(`grupos?id=eq.${id}&select=id,folio,nombre,empresa,codigo_opera,llegada,salida`);
+  const [grupo] = await db.select(`grupos?id=eq.${id}&select=id,folio,nombre,empresa,codigo_opera,llegada,salida,inicio_evento`);
   if (!grupo) throw new ErrorApi(404, 'El grupo no existe.');
   const [expedientes, docs_grupo, docs_credito, evento, folios_maestra] = await Promise.all([
     todas(db, `expedientes?grupo_id=eq.${id}&select=id,folio,nombre,apellidos,nacionalidad,pasaporte,pasaporte_vence,habitacion,reservacion,estado&order=apellidos.asc,nombre.asc,id.asc`),
@@ -892,6 +899,7 @@ app.get('/api/grupos/:id/excel', async (c) => {
     ['Empresa', grupo.empresa],
     ['Código de grupo en Opera', grupo.codigo_opera || ''],
     ['Llegada y salida oficiales', `${grupo.llegada} al ${grupo.salida}`],
+    ['Inicio del evento', grupo.inicio_evento || ''],
     ['Organizador del evento', ev ? `${ev.organizador}${ev.pais ? ` (${ev.pais})` : ''}` : ''],
     ['Factura del evento', ultimaFactura('evento')],
     ['Factura de días personales', ultimaFactura('personal')],
@@ -906,7 +914,7 @@ app.get('/api/grupos/:id/excel', async (c) => {
     ]),
   ];
   const datos = libro({
-    nombre: 'Huéspedes', filas, negritas: [0, 10], anchos: [12, 24, 20, 18, 14, 14, 26, 24, 18],
+    nombre: 'Huéspedes', filas, negritas: [0, 11], anchos: [12, 24, 20, 18, 14, 14, 26, 24, 18],
   });
   return archivoExcel(datos, `Huéspedes ${nombreArchivo(grupo.nombre)} ${hoyLocal()}.xlsx`);
 });

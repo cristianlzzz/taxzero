@@ -236,6 +236,7 @@ function altaGrupo() {
         <div class="field"><label for="a-contacto">Contacto del grupo</label><input type="text" id="a-contacto" maxlength="200" placeholder="Nombre y cargo"></div>
         <div class="field"><label for="a-llegada">Llegada oficial</label><input type="date" id="a-llegada" required min="${hoyHotel()}"></div>
         <div class="field"><label for="a-salida">Salida oficial</label><input type="date" id="a-salida" required min="${hoyHotel()}"></div>
+        <div class="field"><label for="a-inicio">Inicio del evento</label><input type="date" id="a-inicio" required min="${hoyHotel()}"><span class="note">Puede ser distinto a la llegada oficial.</span></div>
         <div class="field"><label for="a-est">Huéspedes estimados</label><input type="number" id="a-est" min="1" max="5000" placeholder="Ej. 450"></div>
         <div class="field"><label for="a-codigo">Código de grupo en Opera</label><input type="text" id="a-codigo" maxlength="60" placeholder="Ej. GRP-1401-WGB"></div>
       </div>
@@ -246,6 +247,11 @@ function altaGrupo() {
       <div class="row end"><a class="btn" href="#/">Cancelar</a><button type="submit" class="btn primary">Crear grupo</button></div>
     </form>`;
 }
+
+const INICIO_FUERA = 'El inicio del evento debe estar entre la llegada y la salida oficiales.';
+
+// Texto del artículo 29 de la Ley del IVA sobre el periodo que cubre el estímulo.
+const AVISO_PERIODO = 'Para los efectos de lo dispuesto por la fracción I del primer párrafo de este artículo, se consideran comprendidos dentro de los servicios de hotelería y conexos aquellos proporcionados a los turistas extranjeros durante el periodo comprendido desde una noche anterior a la fecha de inicio del evento de que se trate hasta una noche posterior a su conclusión.';
 
 function camposEvento(px, e = null) {
   const paises = PAISES.map((p) => `<option value="${p[1]}" ${e?.pais_codigo === p[1] ? 'selected' : ''}>${esc(p[0])}</option>`).join('');
@@ -269,12 +275,14 @@ async function enviarAlta(f) {
   const err = f.querySelector('#a-err');
   const datos = {
     nombre: v('a-nombre'), empresa: v('a-empresa'), contacto: v('a-contacto'), llegada: v('a-llegada'),
-    salida: v('a-salida'), estimados: v('a-est'), codigo_opera: v('a-codigo'), evento: leerEvento(f, 'a'),
+    salida: v('a-salida'), inicio_evento: v('a-inicio'), estimados: v('a-est'), codigo_opera: v('a-codigo'), evento: leerEvento(f, 'a'),
   };
   let msg = '';
   if (!datos.nombre || !datos.empresa || !datos.llegada || !datos.salida) msg = 'Llena nombre, empresa, llegada y salida.';
   else if (datos.llegada < hoyHotel()) msg = 'La llegada no puede ser anterior a hoy.';
   else if (datos.salida < datos.llegada) msg = 'La salida no puede ser antes de la llegada.';
+  else if (!datos.inicio_evento) msg = 'Escribe la fecha de inicio del evento.';
+  else if (datos.inicio_evento < datos.llegada || datos.inicio_evento > datos.salida) msg = INICIO_FUERA;
   else if (!datos.evento.tipo || datos.evento.organizador.length < 2) msg = 'Elige el tipo de evento y escribe el organizador.';
   if (msg) {
     err.hidden = false;
@@ -346,11 +354,12 @@ function pantallaGrupo(datos) {
       <div class="card flat stack">${esGrupos ? `<div class="row space-between"><h3>Datos del grupo</h3><div class="row"><button class="btn sm" data-a="editgrupo">Editar datos</button>${cancelado ? '<button class="btn sm" data-a="cancelgrupo" data-k="reactivar">Reactivar grupo</button>' : '<button class="btn sm warn" data-a="cancelgrupo" data-k="cancelar">Cancelar grupo</button>'}</div></div>` : ''}<dl class="info">
         <div><dt>Empresa</dt><dd>${esc(g.empresa)}</dd></div>
         <div><dt>Estancia</dt><dd>${dateTxt(g.llegada)} al ${dateTxt(g.salida)}</dd></div>
+        <div><dt>Inicio del evento</dt><dd>${g.inicio_evento ? dateTxt(g.inicio_evento) : 'Sin capturar'}</dd></div>
         <div><dt>Huéspedes estimados</dt><dd class="num">${g.estimados ?? '·'}</dd></div>
         <div><dt>Huéspedes dados de alta</dt><dd class="num">${expedientes.length}</dd></div>
         <div><dt>Contacto</dt><dd>${esc(g.contacto || 'Sin capturar')}</dd></div>
         ${g.codigo_opera ? `<div><dt>Código en Opera</dt><dd class="mono">${esc(g.codigo_opera)}</dd></div>` : ''}
-      </dl></div>
+      </dl><p class="aviso-periodo">${AVISO_PERIODO}</p></div>
       ${rol() === 'frontdesk' ? '' : expedienteEvento(datos)}
       ${extraGrupo(g, montos, facturas)}
       ${['credito', 'impuestos', 'admin'].includes(rol()) ? documentosCredito(datos) : ''}
@@ -731,6 +740,7 @@ function pantallaImprimirGrupo({ grupo: g, expedientes = [], documentos = [] }) 
           <dt>Grupo</dt><dd class="mono">${esc(g.codigo_opera || folioGrupo(g.folio))}</dd>
           <dt>Empresa</dt><dd>${esc(g.empresa)}</dd>
           <dt>Estancia</dt><dd>${dateTxt(g.llegada)} al ${dateTxt(g.salida)}</dd>
+          <dt>Inicio del evento</dt><dd>${g.inicio_evento ? dateTxt(g.inicio_evento) : 'Sin capturar'}</dd>
           <dt>Expedientes</dt><dd class="num">${incluidos.length}${ui.impSolo === 'cerrado' ? ' (solo cerrados)' : ''}</dd>
         </dl>
         ${incluidos.length ? `<table class="bit-imp"><thead><tr><th>Expediente</th><th>Huésped</th><th>Nacionalidad</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table>` : '<p>Ningún expediente con este filtro.</p>'}
@@ -949,6 +959,7 @@ function modalHTML() {
         <div class="field"><label for="eg-contacto">Contacto del grupo</label><input type="text" id="eg-contacto" maxlength="200" value="${esc(g.contacto || '')}" placeholder="Nombre y cargo"></div>
         <div class="field"><label for="eg-llegada">Llegada oficial</label><input type="date" id="eg-llegada" required value="${esc(g.llegada)}" ${minLl} ${fijo}></div>
         <div class="field"><label for="eg-salida">Salida oficial</label><input type="date" id="eg-salida" required value="${esc(g.salida)}" ${fijo}></div>
+        <div class="field"><label for="eg-inicio">Inicio del evento</label><input type="date" id="eg-inicio" value="${esc(g.inicio_evento || '')}" ${g.inicio_evento ? `required ${fijo}` : ''}></div>
         <div class="field"><label for="eg-est">Huéspedes estimados</label><input type="number" id="eg-est" min="1" max="5000" value="${g.estimados ?? ''}"></div>
         <div class="field"><label for="eg-codigo">Código de grupo en Opera</label><input type="text" id="eg-codigo" maxlength="60" value="${esc(g.codigo_opera || '')}"></div>
         <div class="field full"><label for="eg-motivo">Motivo del cambio</label><input type="text" id="eg-motivo" required maxlength="500" placeholder="Ej. Error de captura en la empresa; contrato dice Northwind Medical Inc."></div>
@@ -1462,11 +1473,13 @@ async function enviarEdicionGrupo(f) {
   const g = vista.datos.grupo;
   const datos = {
     nombre: v('eg-nombre'), empresa: v('eg-empresa'), contacto: v('eg-contacto'), llegada: v('eg-llegada'),
-    salida: v('eg-salida'), estimados: v('eg-est'), codigo_opera: v('eg-codigo'), motivo: v('eg-motivo'),
+    salida: v('eg-salida'), inicio_evento: v('eg-inicio'), estimados: v('eg-est'), codigo_opera: v('eg-codigo'), motivo: v('eg-motivo'),
   };
   let msg = '';
   if (!datos.nombre || !datos.empresa || !datos.llegada || !datos.salida) msg = 'Llena nombre, empresa, llegada y salida.';
   else if (datos.salida < datos.llegada) msg = 'La salida no puede ser antes de la llegada.';
+  else if (g.inicio_evento && !datos.inicio_evento) msg = 'Escribe la fecha de inicio del evento.';
+  else if (datos.inicio_evento && (datos.inicio_evento < datos.llegada || datos.inicio_evento > datos.salida)) msg = INICIO_FUERA;
   else if (g.llegada > hoyHotel() && datos.llegada !== g.llegada && datos.llegada < hoyHotel()) msg = 'La llegada no puede ser anterior a hoy.';
   else if (datos.motivo.length < 3) msg = 'Escribe el motivo del cambio.';
   if (msg) {
