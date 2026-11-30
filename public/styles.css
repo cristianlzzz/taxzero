@@ -19,7 +19,7 @@
   --shadow:rgba(0,0,0,.35) 0 4px 16px 0; --shadow-xl:rgba(0,0,0,.5) 0 12px 45px 0;}
 
 *{box-sizing:border-box}
-body{background:var(--canvas);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.64;letter-spacing:.004em}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.64;letter-spacing:.004em}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
 h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0;text-wrap:balance;color:var(--ink)}
 h1{font-size:32px;line-height:1.2;letter-spacing:-.025em}
@@ -152,7 +152,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:500}
 
 /* Modal */
 .scrim{position:fixed;inset:0;background:rgba(12,10,9,.45);z-index:50;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.modal{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-xl);width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-xl);width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
 .modal.wide{width:min(900px,100%)}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label,.flabel{font-size:13px;font-weight:500}
@@ -217,8 +217,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   .ipad-s{padding:16px;border-radius:18px}
   .qrbox{grid-template-columns:minmax(0,1fr);justify-items:center}
   .brand small{display:none}
-  .roles{margin-left:0;width:100%}
+  .roles{margin-left:0;width:100%;order:3}
   .who{display:none}
+  .top-in{gap:10px 12px}
 }
 
 /* ---------- App real: utilidades (sin estilos en línea por la política de seguridad) ---------- */
@@ -427,3 +428,49 @@ tr.imp-off td:not(.imp-rev):not(.imp-chk){opacity:.6}
 @media (max-width:640px){.hues-bar input.buscar{width:100%}}
 .filtro-hues{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .filtro-hues select{width:auto;border-radius:999px;padding:7px 14px;color:var(--ink)}
+
+/* Pantallas de teléfono y tableta */
+.who-m{display:none;position:relative;margin-left:auto;order:2}
+.who-m summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 3px;font-size:13px;min-height:36px}
+.who-m summary::-webkit-details-marker{display:none}
+.who-m summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px}
+.who-m[open] summary{border-color:var(--line-2)}
+.who-m-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(280px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-xl);padding:16px;display:flex;flex-direction:column;gap:10px;line-height:1.4}
+.who-m-panel .btn{min-height:44px}
+@media (max-width:640px){.who-m{display:block}}
+td.nw,.nw{white-space:nowrap}
+/* En iPhone y iPad vertical las tablas se muestran como tarjetas para que se vea cada dato sin desplazarse de lado */
+@media (max-width:900px){
+  .tablewrap:has(.tabla-resp){overflow:visible}
+  table.tabla-resp{min-width:0}
+  .tabla-resp,.tabla-resp tbody{display:block}
+  .tabla-resp thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tabla-resp tr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 20px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .tabla-resp tr:last-child{border-bottom:0}
+  .tabla-resp tr::after{content:"";flex-basis:100%;order:1;height:0}
+  .tabla-resp td{display:block;padding:0;border:0;min-width:0;flex:1 1 100px}
+  .tabla-resp td[data-l]::before{content:attr(data-l);display:block;font-family:var(--f-body);font-size:12px;color:var(--muted);margin-bottom:2px}
+  .tabla-resp td.t-main{flex:1 1 55%;order:0}
+  .tabla-resp td[data-l]{order:2}
+  .tabla-resp td.tdact{flex:0 1 auto;order:1;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;text-align:left;white-space:normal}
+  .tabla-resp td.tdact:empty{display:none}
+  .tabla-resp td.empty,.tabla-resp td.imp-rev{flex-basis:100%;order:3}
+  .tabla-resp td[data-l]:has(> .pill),.tabla-resp td.nw{flex:0 0 auto}
+  .tabla-resp tr.q{background:color-mix(in srgb,var(--wash) 28%,transparent)}
+  .tabla-resp tr.q td{background:none}
+  .imp-tabla.tabla-resp td.imp-n{display:none}
+  .imp-tabla.tabla-resp td.imp-chk{flex-basis:100%;order:0;width:auto;display:flex;align-items:center;gap:10px;font-weight:500}
+  .imp-tabla.tabla-resp td.imp-chk input{margin:0;width:20px;height:20px}
+  .imp-tabla.tabla-resp td.imp-chk::after{content:"Incluir fila " attr(data-n)}
+  .imp-tabla.tabla-resp .imp-rev{min-width:0}
+  .imp-tabla.tabla-resp .linkbtn{margin-top:4px}
+  .imp-tabla.tabla-resp .sub.nw{white-space:normal}
+  .imp-nac{max-width:none}
+}
+@media (max-width:640px){
+  .tabla-resp td.tdact{flex-basis:100%;order:3;justify-content:flex-start;margin-left:0}
+}
+/* En pantallas táctiles, texto de 16px en los campos evita que el iPhone y el iPad hagan zoom al escribir */
+@media (pointer:coarse){
+  input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],input[type=search],select,textarea,.imp-in,input.buscar{font-size:16px}
+}

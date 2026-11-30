@@ -159,6 +159,9 @@ export function header() {
     <a class="brand" href="#/">${ICONO}Taxzero<small>Expedientes tax free</small></a>
     <nav class="roles" aria-label="Secciones">${secciones(p.rol).map(([h, t]) => `<a class="tab" href="#${h}" aria-selected="${seccionActual() === h}">${t}</a>`).join('')}</nav>
     <div class="who"><span class="avatar">${esc(ini)}</span><span>${esc(p.nombre)}<br><small>${esc(r.label)} · ${r.where} · <button class="linkbtn" data-a="miclave">Cambiar contraseña</button> · <button class="linkbtn" data-a="salir">Cerrar sesión</button></small></span></div>
+    <details class="who-m"><summary aria-label="Mi cuenta"><span class="avatar">${esc(ini)}</span><span class="who-m-t">Mi cuenta</span></summary>
+      <div class="who-m-panel"><p><b>${esc(p.nombre)}</b><br><span class="muted">${esc(r.label)} · ${r.where}</span></p>
+        <button class="btn block" data-a="miclave">Cambiar contraseña</button><button class="btn block" data-a="salir">Cerrar sesión</button></div></details>
   </div></header>`;
 }
 
@@ -196,6 +199,9 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-a="salir"]');
   if (el) salir();
+  // El menú de cuenta del teléfono se cierra al elegir una opción o al tocar fuera de él.
+  const menu = document.querySelector('details.who-m[open]');
+  if (menu && (!menu.contains(ev.target) || ev.target.closest('.who-m-panel button'))) menu.open = false;
 });
 window.addEventListener('tz:sesion-terminada', () => {
   if (state.perfil) mostrarLogin('Tu sesión terminó. Vuelve a iniciar sesión.');

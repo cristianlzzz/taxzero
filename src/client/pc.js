@@ -337,9 +337,9 @@ function pantallaGrupo(datos) {
         ? `<button class="btn sm ${q ? '' : 'primary'}" data-a="qr" data-e="${e.id}">${q ? 'Ver QR activo' : 'Generar QR'}</button> `
         : '';
       return `<tr class="${enCola(e) ? 'q' : ''}">
-        <td><b>${esc(e.nombre)} ${esc(e.apellidos)}</b><span class="sub mono">${folioExp(e.folio)}</span></td>
-        <td>${esc(e.nacionalidad)}</td><td class="mono">${esc(e.habitacion || '·')}${e.reservacion ? `<span class="sub">${esc(e.reservacion)}</span>` : ''}</td><td class="mono">${esc(e.pasaporte || '·')}</td>
-        <td>${pill(e.estado)}</td><td class="muted num">${fmt(e.actualizado_en)}</td>
+        <td class="t-main"><b>${esc(e.nombre)} ${esc(e.apellidos)}</b><span class="sub mono">${folioExp(e.folio)}</span></td>
+        <td data-l="Nacionalidad">${esc(e.nacionalidad)}</td><td class="mono" data-l="Habitación">${esc(e.habitacion || '·')}${e.reservacion ? `<span class="sub">${esc(e.reservacion)}</span>` : ''}</td><td class="mono" data-l="Pasaporte">${esc(e.pasaporte || '·')}</td>
+        <td data-l="Estado">${pill(e.estado)}</td><td class="muted num nw" data-l="Último cambio">${fmt(e.actualizado_en)}</td>
         <td class="tdact">${act}<a class="btn sm" href="#/expedientes/${e.id}">Abrir</a></td></tr>`;
     })
     .join('');
@@ -369,7 +369,7 @@ function pantallaGrupo(datos) {
         ${expedientes.length ? `<input type="search" id="h-buscar" class="buscar" data-g="${g.id}" placeholder="Buscar nombre, país, habitación, reservación" value="${esc(busq)}" aria-label="Buscar huésped" autocomplete="off">` : ''}
       </div>
       ${terminos.length ? `<p class="note">${mostrados.length} de ${expedientes.length} huéspedes coinciden con "${esc(busq.trim())}".</p>` : ''}
-      <div class="tablewrap"><table><thead><tr><th>Huésped</th><th>Nacionalidad</th><th>Habitación</th><th>Pasaporte</th><th>Estado</th><th>Último cambio</th><th></th></tr></thead>
+      <div class="tablewrap"><table class="tabla-resp"><thead><tr><th>Huésped</th><th>Nacionalidad</th><th>Habitación</th><th>Pasaporte</th><th>Estado</th><th>Último cambio</th><th></th></tr></thead>
       <tbody>${filas || `<tr><td colspan="7" class="empty">${expedientes.length ? (terminos.length ? `Ningún huésped coincide con "${esc(busq.trim())}"${f === 'todos' ? '' : ' en este filtro'}.` : 'Ningún expediente con este filtro.') : 'Aún no hay huéspedes en este grupo. Se dan de alta desde la rooming list o uno por uno desde Front Desk.'}</td></tr>`}</tbody></table></div>
       ${datos.bitacora?.length ? `<div class="card flat stack"><div class="row space-between"><h3>Bitácora del grupo</h3><span class="note">No se puede editar ni borrar</span></div><ol class="log">${datos.bitacora.map(lineaLog).join('')}</ol></div>` : ''}
     </div>`;
@@ -786,10 +786,10 @@ function pantallaUsuarios({ usuarios = [], bitacora = [] }) {
   if (rol() !== 'admin') return '<div class="card flat empty">Solo Administración puede ver los usuarios.</div>';
   const yo = state.perfil.id;
   const filas = usuarios.map((u) => `<tr class="${u.activo ? '' : 'inactivo'}">
-      <td><b>${esc(u.nombre)}</b>${u.id === yo ? ' <span class="muted">(tú)</span>' : ''}<span class="sub">${esc(u.email)}</span></td>
-      <td>${esc(ROLES[u.rol].label)} <span class="muted">· ${ROLES[u.rol].where}</span></td>
-      <td>${u.activo ? '<span class="pill done"><i></i>Activo</span>' : '<span class="pill na"><i></i>Desactivado</span>'}</td>
-      <td class="muted num">${u.ultimo_acceso ? fmt(u.ultimo_acceso) : 'Nunca ha entrado'}</td>
+      <td class="t-main"><b>${esc(u.nombre)}</b>${u.id === yo ? ' <span class="muted">(tú)</span>' : ''}<span class="sub">${esc(u.email)}</span></td>
+      <td data-l="Área">${esc(ROLES[u.rol].label)} <span class="muted">· ${ROLES[u.rol].where}</span></td>
+      <td data-l="Estado">${u.activo ? '<span class="pill done"><i></i>Activo</span>' : '<span class="pill na"><i></i>Desactivado</span>'}</td>
+      <td class="muted num nw" data-l="Último acceso">${u.ultimo_acceso ? fmt(u.ultimo_acceso) : 'Nunca ha entrado'}</td>
       <td class="tdact">${u.id === yo ? '' : `<button class="btn sm" data-a="usr-area" data-u="${u.id}">Cambiar área</button>
         <button class="btn sm" data-a="usr-clave" data-u="${u.id}">Restablecer contraseña</button>
         ${u.activo ? `<button class="btn sm warn" data-a="usr-estado" data-u="${u.id}" data-v="0">Desactivar</button>` : `<button class="btn sm" data-a="usr-estado" data-u="${u.id}" data-v="1">Reactivar</button>`}`}</td></tr>`).join('');
@@ -797,7 +797,7 @@ function pantallaUsuarios({ usuarios = [], bitacora = [] }) {
       <p class="lead">Cada persona entra con su propio usuario y ve solo el módulo de su área. Los usuarios no se borran: se desactivan, y todo cambio queda en la bitácora.</p></div>
       <button class="btn primary" data-a="usr-nuevo">Dar de alta un usuario</button></section>
     <div class="stack">
-      <div class="tablewrap"><table><thead><tr><th>Usuario</th><th>Área</th><th>Estado</th><th>Último acceso</th><th></th></tr></thead>
+      <div class="tablewrap"><table class="tabla-resp"><thead><tr><th>Usuario</th><th>Área</th><th>Estado</th><th>Último acceso</th><th></th></tr></thead>
         <tbody>${filas || '<tr><td colspan="5" class="empty">Sin usuarios.</td></tr>'}</tbody></table></div>
       <div class="card flat stack"><div class="row space-between"><h3>Bitácora de usuarios</h3><span class="note">No se puede editar ni borrar</span></div>
         ${bitacora.length ? `<ol class="log">${bitacora.map(lineaLog).join('')}</ol>` : '<p class="muted">Sin movimientos todavía.</p>'}</div>
