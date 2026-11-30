@@ -474,3 +474,8 @@ td.nw,.nw{white-space:nowrap}
 @media (pointer:coarse){
   input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],input[type=search],select,textarea,.imp-in,input.buscar{font-size:16px}
 }
+/* Campos de fecha en iPhone y iPad: Safari les da un ancho mínimo propio y centra el texto, por eso se salían del recuadro */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:38px;text-align:left;line-height:1.4}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-datetime-edit{padding:0}
+@media (pointer:coarse){input[type=date]{min-height:44px}}
