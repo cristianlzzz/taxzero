@@ -18,6 +18,13 @@ const rol = () => state.perfil.rol;
 // Dar de alta desde la rooming list: Grupos (que recibe el archivo), Front Desk y Administración.
 const puedeImportar = () => ['grupos', 'frontdesk', 'admin'].includes(rol());
 const cola = () => QUEUE[rol()] || [];
+// Área que actúa sobre un expediente. Administración puede hacer lo de cualquier área:
+// le toca la del paso en que está el expediente.
+const AREA_POR_ESTADO = {
+  pendiente: 'frontdesk', incompleta: 'frontdesk', rev_grupos: 'grupos', dev_grupos: 'grupos',
+  val_credito: 'credito', dev_credito: 'credito', rev_impuestos: 'impuestos', cerrado: 'impuestos',
+};
+const areaExp = (e) => (rol() === 'admin' ? AREA_POR_ESTADO[e.estado] || 'admin' : rol());
 
 // ------------------------------------------------------------------ rutas
 function rutaActual() {
@@ -545,25 +552,32 @@ function docsBloque(docs) {
 }
 
 function accionesExp(e, codigo) {
-  const wrap = (t, b) => `<div class="card stack"><h3>${t}</h3>${b}</div>`;
-  if (['frontdesk', 'admin'].includes(rol())) {
+  const admin = rol() === 'admin';
+  const area = areaExp(e);
+  const como = admin && area !== 'admin' ? `<p class="note">Como Administración, haces este paso en lugar de ${ROLES[area].label}.</p>` : '';
+  const wrap = (t, b) => `<div class="card stack"><h3>${t}</h3>${como}${b}</div>`;
+  const motivo = (op, texto, warn) => `<button class="btn sm ${warn ? 'warn' : ''}" data-a="motivo" data-op="${op}">${texto}</button>`;
+  if (rol() === 'frontdesk' || (admin && area === 'frontdesk')) {
     if (!['pendiente', 'incompleta'].includes(e.estado)) {
       return wrap('Captura', `<p class="note">La captura ya se envió. El expediente está ${ESTADOS[e.estado].toLowerCase()}.</p>`);
     }
     const recap = e.recapturar?.length ? `<div class="notice">Se pidió recapturar: ${e.recapturar.map((t) => DOCS[t].label.toLowerCase()).join(', ')}.</div>` : '';
     return wrap('Captura en iPad', `${recap}<p class="note">Genera un código QR y muéstralo en la estación de captura. Sirve una sola vez y vence a los 15 minutos.</p>
-      <button class="btn primary block" data-a="qr" data-e="${e.id}">${codigo ? 'Ver QR activo' : 'Generar QR'}</button>`);
+      <button class="btn primary block" data-a="qr" data-e="${e.id}">${codigo ? 'Ver QR activo' : 'Generar QR'}</button>
+      ${admin ? `<div class="row">${motivo('no_aplica', 'Marcar No aplica')}</div>` : ''}`);
   }
-  const chk = CHECKS[rol()] || [];
+  if (admin && area === 'admin') {
+    return wrap('Sin acciones', `<p class="note">El expediente está ${ESTADOS[e.estado].toLowerCase()}. No hay pasos pendientes.</p>`);
+  }
+  const chk = CHECKS[area] || [];
   const marcadas = ui.checks[e.id] || [];
   const todas = chk.length && chk.every((_, i) => marcadas.includes(i));
   const lista = chk.length
     ? `<div class="checks">${chk.map((c, i) => `<label><input type="checkbox" data-check="${i}" ${marcadas.includes(i) ? 'checked' : ''}><span>${c}</span></label>`).join('')}</div>`
     : '';
   const boton = (accion, texto) => `<button class="btn primary block" data-a="accion" data-op="${accion}" id="btn-go" ${todas ? '' : 'disabled'}>${texto}</button>`;
-  const motivo = (op, texto, warn) => `<button class="btn sm ${warn ? 'warn' : ''}" data-a="motivo" data-op="${op}">${texto}</button>`;
   const nota = `<p class="note">El botón se habilita al marcar todas las verificaciones.</p>`;
-  if (rol() === 'grupos') {
+  if (area === 'grupos') {
     if (['rev_grupos', 'dev_grupos'].includes(e.estado)) {
       const sinVence = !e.pasaporte_vence;
       return wrap('Verificación de Grupos', `${lista}${sinVence ? '<div class="notice">Registra la fecha de vencimiento del pasaporte (abajo, en los datos del huésped) para poder aprobar.</div>' : ''}
@@ -575,14 +589,14 @@ function accionesExp(e, codigo) {
     }
     return wrap('Sin acciones', `<p class="note">Este expediente ya no está en Grupos.</p>`);
   }
-  if (rol() === 'credito') {
+  if (area === 'credito') {
     if (['val_credito', 'dev_credito'].includes(e.estado)) {
       return wrap('Validación de Crédito', `${lista}${boton('validar', 'Validar y enviar a Impuestos')}
         <div class="row">${motivo('devolver_grupos', 'Devolver a Grupos', true)}</div>${nota}`);
     }
     return wrap('Sin acciones', `<p class="note">${e.estado === 'cerrado' ? 'Expediente cerrado por Impuestos.' : 'Este expediente no está en Crédito.'}</p>`);
   }
-  if (rol() === 'impuestos') {
+  if (area === 'impuestos') {
     if (e.estado === 'rev_impuestos') {
       return wrap('Revisión final', `${lista}${boton('cerrar', 'Cerrar expediente')}
         <div class="row">${motivo('devolver_credito', 'Devolver a Crédito', true)}</div>${nota}`);
@@ -1154,6 +1168,19 @@ async function enviarHuesped(f) {
 }
 
 // ------------------------------------------------------------------ eventos
+// Si un documento no se puede mostrar (archivo que no está en el almacén), se ve un aviso
+// claro en lugar del ícono de imagen rota.
+document.addEventListener('error', (ev) => {
+  const img = ev.target;
+  if (!(img instanceof HTMLImageElement) || !img.getAttribute('src')?.startsWith('/api/documentos/')) return;
+  const aviso = document.createElement('div');
+  aviso.className = 'doc-falta';
+  aviso.setAttribute('role', 'note');
+  aviso.innerHTML = '<b>No se pudo mostrar este documento.</b><span>El archivo no se encontró en el almacén de documentos. Si el problema sigue, avisa a Sistemas.</span>';
+  const boton = img.closest('button.view');
+  (boton || img).replaceWith(aviso);
+}, true);
+
 document.addEventListener('click', (ev) => {
   if (!state.perfil || state.perfil.rol === 'ipad') return;
   const el = ev.target.closest('[data-a]');
@@ -1315,7 +1342,7 @@ document.addEventListener('change', (ev) => {
     const arr = (ui.checks[id] = (ui.checks[id] || []).filter((x) => x !== i));
     if (c.checked) arr.push(i);
     const btn = document.getElementById('btn-go');
-    if (btn) btn.disabled = btn.dataset.sinvence === '1' || !(CHECKS[rol()] || []).every((_, j) => arr.includes(j));
+    if (btn) btn.disabled = btn.dataset.sinvence === '1' || !(CHECKS[areaExp(vista.datos.expediente)] || []).every((_, j) => arr.includes(j));
   }
   const vg = ev.target.closest?.('[data-vg]');
   if (vg) marcarPunto(vg);
