@@ -12,6 +12,8 @@ type Vars = { db: Db; perfil: Perfil; tokens: Tokens };
 
 const COOKIE = 'tz_sesion';
 const PC: Rol[] = ['admin', 'grupos', 'frontdesk', 'credito', 'impuestos'];
+// Abren la pantalla de captura: las estaciones iPad y, con su propia cuenta, Front Desk y Administración.
+const CAPTURA: Rol[] = ['ipad', 'frontdesk', 'admin'];
 const TIPOS = ['pasaporte', 'regcard', 'pago', 'fmm', 'constancia'] as const;
 const TIPOS_EVENTO = ['congreso', 'convencion', 'exposicion', 'feria'];
 const DOCS_GRUPO = ['contrato', 'agenda', 'salones', 'asistentes', 'organizador', 'constancias', 'rooming'];
@@ -727,7 +729,7 @@ app.get('/api/documentos/:id/imagen', async (c) => {
 
 // ------------------------------------------------------------------ estación de captura (iPad)
 app.post('/api/captura/iniciar', async (c) => {
-  exigir(c, 'ipad');
+  exigir(c, ...CAPTURA);
   const b = await c.req.json().catch(() => ({}));
   const codigo = texto(b.codigo, 20).toUpperCase().replace(/\s/g, '');
   if (!CODIGO.test(codigo)) throw new ErrorApi(409, 'CODIGO_NO_EXISTE', 'P0001');
@@ -736,7 +738,7 @@ app.post('/api/captura/iniciar', async (c) => {
 });
 
 app.post('/api/captura/:codigo/aviso', async (c) => {
-  exigir(c, 'ipad');
+  exigir(c, ...CAPTURA);
   const codigo = c.req.param('codigo');
   if (!CODIGO.test(codigo)) throw new ErrorApi(404, 'No encontrado.');
   const b = await c.req.json().catch(() => ({}));
@@ -747,7 +749,7 @@ app.post('/api/captura/:codigo/aviso', async (c) => {
 
 const CALIDAD = ['borrosa', 'oscura', 'reflejo', 'cortada'];
 app.post('/api/captura/:codigo/foto', async (c) => {
-  exigir(c, 'ipad');
+  exigir(c, ...CAPTURA);
   const codigo = c.req.param('codigo');
   if (!CODIGO.test(codigo)) throw new ErrorApi(404, 'No encontrado.');
   const q = c.req.query();
@@ -780,7 +782,7 @@ app.post('/api/captura/:codigo/foto', async (c) => {
 });
 
 app.post('/api/captura/:codigo/finalizar', async (c) => {
-  exigir(c, 'ipad');
+  exigir(c, ...CAPTURA);
   const codigo = c.req.param('codigo');
   if (!CODIGO.test(codigo)) throw new ErrorApi(404, 'No encontrado.');
   const [r] = await c.get('db').rpc<any[]>('finalizar_captura', { p_codigo: codigo });

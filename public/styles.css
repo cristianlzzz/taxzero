@@ -481,3 +481,14 @@ input[type=date]::-webkit-datetime-edit{padding:0}
 @media (pointer:coarse){input[type=date]{min-height:44px}}
 .doc-falta{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-align:center;min-height:160px;padding:20px;border:1px dashed var(--line-2);border-radius:12px;color:var(--muted);font-size:14px;width:100%}
 .doc-falta b{color:var(--ink);font-weight:600}
+/* Elegir pantalla al iniciar sesión (Front Desk y Administración) */
+.login .card.elegir{width:min(560px,100%)}
+.elegir-op{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.elegir-op .op{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line-2);border-radius:10px;padding:20px;min-height:150px;cursor:pointer}
+.elegir-op .op:hover{border-color:var(--accent-edge);background:var(--soft)}
+.elegir-op .op b{font-family:var(--f-display);font-weight:500;font-size:17px}
+.elegir-op .op .muted{font-size:13px;line-height:1.45}
+.op-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--hl);margin-bottom:4px}
+@media (max-width:480px){.elegir-op{grid-template-columns:1fr}.elegir-op .op{min-height:0}}
+.center-row{justify-content:center}
+.station-bar .row{gap:12px}

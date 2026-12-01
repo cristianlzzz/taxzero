@@ -3,7 +3,7 @@
 import { DOCS, FMM_TIPOS } from './catalogos.js';
 import { api, esc, mmss } from './util.js';
 import { PROBLEMAS, procesarFoto } from './imagen.js';
-import { state } from './main.js';
+import { enCaptura, puedeCapturar, state } from './main.js';
 import qrcode from 'qrcode-generator';
 import { AVISO_BORRADOR, AVISO_HUESPED, AVISO_VERSION, RUTA_AVISO, avisoHTML } from './aviso.js';
 
@@ -21,8 +21,18 @@ const ERRORES = {
   CAPTURA_CERRADA: ['La captura ya se cerró', 'El código venció y lo capturado se guardó. Pide a Front Desk un código nuevo para completar.'],
 };
 
-export function montar(el) {
+// Con un código (botón "Ir a tomar las fotos" del tablero) la captura se abre directo.
+export function montar(el, codigo) {
   root = el;
+  if (codigo) {
+    liberarTodo();
+    abrirCaptura(codigo);
+    return;
+  }
+  if (['done', 'error'].includes(fd.step)) {
+    liberarTodo();
+    fd = { step: 'scan' };
+  }
   pintar();
 }
 
@@ -37,7 +47,7 @@ function pintar() {
   const quien = state.perfil ? esc(state.perfil.nombre) : '';
   root.innerHTML = `<div class="station">
     <div class="station-bar"><span class="brand">Taxzero · <span class="muted">${quien}</span></span>
-      ${fd.step === 'scan' ? '<button class="linkbtn" data-a="salir">Cerrar sesión</button>' : ''}</div>
+      ${barraAcciones()}</div>
     ${cuerpo()}
   </div>`;
   if (fd.step === 'scan') iniciarCamara();
@@ -45,11 +55,18 @@ function pintar() {
   if (['aviso', 'capture', 'summary'].includes(fd.step)) iniciarReloj();
 }
 
+// Mientras hay un huésped en captura no se ofrece salir, para no dejar fotos a medias.
+function barraAcciones() {
+  if (!['scan', 'error', 'done'].includes(fd.step) || fd.cargando) return '';
+  const tablero = puedeCapturar() ? '<button class="btn sm" data-a="ir-tablero">Ir al tablero</button>' : '';
+  return `<span class="row">${tablero}<button class="linkbtn" data-a="salir">Cerrar sesión</button></span>`;
+}
+
 // ------------------------------------------------------------------ pantallas
 function cuerpo() {
   if (fd.step === 'scan') {
-    return `<div class="fd-top"><div><p class="eyebrow">Estación de captura</p><h1>Escanea el QR del huésped</h1>
-        <p class="muted">Front Desk genera el código desde su PC. Sirve una sola vez y vence a los 15 minutos.</p></div></div>
+    return `<div class="fd-top"><div><p class="eyebrow">${state.perfil?.rol === 'ipad' ? 'Estación de captura' : 'Captura de documentos'}</p><h1>Escanea el QR del huésped</h1>
+        <p class="muted">Front Desk genera el código desde el tablero. Sirve una sola vez y vence a los 15 minutos.</p></div></div>
       <div class="vf" id="vf"><video id="cam" playsinline muted autoplay></video><span class="tag">Cámara</span>
         <div class="guide qr-target"><span></span><span></span><span></span><span></span></div><div class="scan"></div>
         <p class="hint" id="cam-hint">Acerca el código al centro del recuadro</p></div>
@@ -61,7 +78,7 @@ function cuerpo() {
   if (fd.step === 'error') {
     return `<div class="stack center" id="st-error">
       <div class="big-ok warn-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg></div>
-      <h1>${esc(fd.errT)}</h1><p class="muted">${esc(fd.errM)}</p><div><button class="btn lg" data-a="fdreset">Escanear otro código</button></div></div>`;
+      <h1>${esc(fd.errT)}</h1><p class="muted">${esc(fd.errM)}</p><div class="row center-row"><button class="btn lg" data-a="fdreset">Escanear otro código</button>${volverTablero()}</div></div>`;
   }
   if (fd.step === 'aviso') return pantallaAviso();
   if (fd.step === 'capture') return pantallaCaptura();
@@ -69,10 +86,12 @@ function cuerpo() {
   if (fd.step === 'done') {
     return `<div class="stack center">
       <div class="big-ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-      <h1>${esc(fd.doneT)}</h1><p class="muted">${esc(fd.doneM)}</p><div><button class="btn primary lg" data-a="fdreset">Escanear al siguiente huésped</button></div></div>`;
+      <h1>${esc(fd.doneT)}</h1><p class="muted">${esc(fd.doneM)}</p><div class="row center-row"><button class="btn primary lg" data-a="fdreset">Escanear al siguiente huésped</button>${volverTablero()}</div></div>`;
   }
   return '';
 }
+
+const volverTablero = () => (puedeCapturar() ? '<button class="btn lg" data-a="ir-tablero">Volver al tablero</button>' : '');
 
 // El huésped lee y acepta el aviso de privacidad antes de cualquier foto.
 function qrAviso() {
@@ -441,7 +460,7 @@ function liberarTodo() {
 
 // ------------------------------------------------------------------ eventos
 document.addEventListener('click', (ev) => {
-  if (state.perfil?.rol !== 'ipad') return;
+  if (!enCaptura()) return;
   const el = ev.target.closest('[data-a]');
   if (!el || el.disabled) return;
   const d = el.dataset;
@@ -498,7 +517,7 @@ document.addEventListener('click', (ev) => {
 });
 
 document.addEventListener('change', (ev) => {
-  if (state.perfil?.rol !== 'ipad') return;
+  if (!enCaptura()) return;
   if (ev.target.id === 'foto') fotoElegida(ev.target);
   if (ev.target.name === 'motivo-cal') {
     fd.motivoSel = +ev.target.value;
@@ -510,14 +529,14 @@ document.addEventListener('change', (ev) => {
 // El botón "Guardar con aviso" se habilita en cuanto se escribe el motivo, sin repintar
 // (repintar quitaría el teclado del iPad).
 document.addEventListener('input', (ev) => {
-  if (state.perfil?.rol !== 'ipad' || ev.target.id !== 'motivo-txt') return;
+  if (!enCaptura() || ev.target.id !== 'motivo-txt') return;
   fd.motivoTxt = ev.target.value;
   const b = document.querySelector('#motivo-calidad ~ .fd-actions [data-a="usar"]');
   if (b && !fd.subiendo) b.disabled = !fd.motivoTxt.trim();
 });
 
 document.addEventListener('submit', (ev) => {
-  if (state.perfil?.rol !== 'ipad') return;
+  if (!enCaptura()) return;
   const f = ev.target.closest('[data-form="codigo"]');
   if (!f) return;
   ev.preventDefault();
@@ -533,7 +552,7 @@ document.addEventListener('submit', (ev) => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (state.perfil?.rol !== 'ipad') return;
+  if (!enCaptura()) return;
   if (document.hidden) pararCamara();
   else if (fd.step === 'scan') iniciarCamara();
 });
