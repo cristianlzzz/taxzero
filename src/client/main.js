@@ -10,7 +10,47 @@ export const state = {
   perfil: null,
   modal: null,
   toast: null,
+  modo: leerModo(), // 'tablero' o 'captura' para quien puede usar las dos pantallas
 };
+
+// Front Desk y Administración usan su misma cuenta para el tablero y para la captura de
+// documentos. Las cuentas de estación (área iPad) solo abren la captura.
+const CAPTURAN = ['frontdesk', 'admin'];
+export const puedeCapturar = () => CAPTURAN.includes(state.perfil?.rol);
+export const enCaptura = () => !!state.perfil && (state.perfil.rol === 'ipad' || (puedeCapturar() && state.modo === 'captura'));
+
+// La pantalla elegida se recuerda solo en esta pestaña, para que al recargar no se pierda.
+function leerModo() {
+  try {
+    const m = sessionStorage.getItem('tz-modo');
+    return m === 'tablero' || m === 'captura' ? m : null;
+  } catch {
+    return null;
+  }
+}
+function guardarModo(m) {
+  state.modo = m;
+  try {
+    if (m) sessionStorage.setItem('tz-modo', m);
+    else sessionStorage.removeItem('tz-modo');
+  } catch {
+    /* sin almacenamiento: se vuelve a preguntar al recargar */
+  }
+}
+
+// Cambia entre el tablero y la captura sin cerrar sesión. Con un código, la captura
+// se abre directo con ese huésped (sin escanear).
+export function irA(modo, codigo) {
+  if (!puedeCapturar()) return;
+  ipad.detener();
+  guardarModo(modo);
+  // Se conserva la dirección del tablero: al volver, se regresa a la misma pantalla.
+  if (modo === 'captura') {
+    state.modal = null;
+    document.querySelector('.scrim')?.remove();
+  }
+  render({ codigo });
+}
 
 const ICONO = '<img class="brand-logo" src="/logo-fairmont.png" width="24" height="24" alt="" aria-hidden="true">';
 
@@ -75,6 +115,7 @@ async function entrar(form) {
   try {
     const { perfil } = await api('POST', '/api/sesion', { email, clave }, { onUnauthorized: false });
     state.perfil = perfil;
+    guardarModo(null);
     if (location.hash && perfil.rol === 'ipad') location.hash = '';
     render();
   } catch (e) {
@@ -86,6 +127,8 @@ async function entrar(form) {
 }
 
 export async function salir() {
+  ipad.detener();
+  guardarModo(null);
   await api('DELETE', '/api/sesion').catch(() => undefined);
   location.hash = '';
   mostrarLogin();
@@ -140,6 +183,24 @@ async function aceptarAviso(form) {
   }
 }
 
+// ------------------------------------------------------------------ elegir pantalla
+function mostrarEleccion() {
+  document.body.classList.remove('ipad-mode');
+  ipad.detener();
+  const p = state.perfil;
+  root.innerHTML = `<main class="login"><div class="card elegir">
+    <div class="brand">${ICONO}Taxzero<small>Expedientes tax free</small></div>
+    <div><h1>¿A dónde quieres <span class="hl">entrar</span>?</h1><p class="muted mt-8">Hola, ${esc(p.nombre)}. Puedes cambiar de pantalla en cualquier momento sin cerrar sesión.</p></div>
+    <div class="elegir-op">
+      <button type="button" class="op" data-a="ir-tablero"><span class="op-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M7 9h6M7 13h10"/></svg></span>
+        <b>Tablero</b><span class="muted">Grupos, huéspedes, códigos QR y expedientes.</span></button>
+      <button type="button" class="op" data-a="ir-captura"><span class="op-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+        <b>Captura de documentos</b><span class="muted">Escanear el QR del huésped y tomar las fotos.</span></button>
+    </div>
+    <p class="center small"><button type="button" class="linkbtn" data-a="salir">Cerrar sesión</button></p>
+  </div>${PIE()}</main>`;
+}
+
 // ------------------------------------------------------------------ marco
 function secciones(rol) {
   const s = [['/', 'Grupos']];
@@ -157,7 +218,7 @@ export function header() {
   const ini = p.nombre.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
   return `<header class="top"><div class="wrap top-in">
     <a class="brand" href="#/">${ICONO}Taxzero<small>Expedientes tax free</small></a>
-    <nav class="roles" aria-label="Secciones">${secciones(p.rol).map(([h, t]) => `<a class="tab" href="#${h}" aria-selected="${seccionActual() === h}">${t}</a>`).join('')}</nav>
+    <nav class="roles" aria-label="Secciones">${secciones(p.rol).map(([h, t]) => `<a class="tab" href="#${h}" aria-selected="${seccionActual() === h}">${t}</a>`).join('')}${puedeCapturar() ? '<button type="button" class="tab tab-captura" data-a="ir-captura">Ir a captura</button>' : ''}</nav>
     <div class="who"><span class="avatar">${esc(ini)}</span><span>${esc(p.nombre)}<br><small>${esc(r.label)} · ${r.where} · <button class="linkbtn" data-a="miclave">Cambiar contraseña</button> · <button class="linkbtn" data-a="salir">Cerrar sesión</button></small></span></div>
     <details class="who-m"><summary aria-label="Mi cuenta"><span class="avatar">${esc(ini)}</span><span class="who-m-t">Mi cuenta</span></summary>
       <div class="who-m-panel"><p><b>${esc(p.nombre)}</b><br><span class="muted">${esc(r.label)} · ${r.where}</span></p>
@@ -165,16 +226,17 @@ export function header() {
   </div></header>`;
 }
 
-export function render() {
+export function render(opc = {}) {
   if (location.hash === RUTA_AVISO) return mostrarAvisoPublico();
   if (!state.perfil) return mostrarLogin();
   if (state.perfil.aviso_version !== AVISO_VERSION) {
     ipad.detener();
     return mostrarAvisoPersonal();
   }
-  if (state.perfil.rol === 'ipad') {
+  if (puedeCapturar() && !state.modo) return mostrarEleccion();
+  if (enCaptura()) {
     document.body.classList.add('ipad-mode');
-    return ipad.montar(root);
+    return ipad.montar(root, opc.codigo);
   }
   document.body.classList.remove('ipad-mode');
   pc.montar(root);
@@ -199,6 +261,8 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-a="salir"]');
   if (el) salir();
+  const ir = ev.target.closest('[data-a="ir-tablero"],[data-a="ir-captura"]');
+  if (ir && !ir.disabled) irA(ir.dataset.a === 'ir-captura' ? 'captura' : 'tablero');
   // El menú de cuenta del teléfono se cierra al elegir una opción o al tocar fuera de él.
   const menu = document.querySelector('details.who-m[open]');
   if (menu && (!menu.contains(ev.target) || ev.target.closest('.who-m-panel button'))) menu.open = false;
@@ -219,7 +283,8 @@ window.addEventListener('hashchange', () => {
     enAviso = aviso;
     return render();
   }
-  if (state.perfil.rol !== 'ipad') pc.montar(root);
+  if (puedeCapturar() && !state.modo) return;
+  if (!enCaptura()) pc.montar(root);
 });
 
 // ------------------------------------------------------------------ arranque

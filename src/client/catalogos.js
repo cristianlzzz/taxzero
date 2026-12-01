@@ -2,7 +2,7 @@
 export const ROLES = {
   admin: { label: 'Administración', where: 'PC' },
   grupos: { label: 'Grupos', where: 'PC' },
-  frontdesk: { label: 'Front Desk', where: 'PC' },
+  frontdesk: { label: 'Front Desk', where: 'PC e iPad' },
   ipad: { label: 'iPad de captura', where: 'iPad' },
   credito: { label: 'Crédito', where: 'PC' },
   impuestos: { label: 'Impuestos', where: 'PC' },

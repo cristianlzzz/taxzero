@@ -5,7 +5,7 @@ import {
   RIESGOS, TIPOS_EVENTO,
 } from './catalogos.js';
 import { api, dateTxt, diasEntre, esc, fmt, folioExp, folioGrupo, hoyHotel, mmss } from './util.js';
-import { PIE, header, state, toast } from './main.js';
+import { PIE, enCaptura, header, irA, puedeCapturar, state, toast } from './main.js';
 import * as importar from './importar.js';
 import { abrirDescarga } from './paquete.js';
 
@@ -132,7 +132,7 @@ function crumbs(items) {
 }
 
 const ENCABEZADOS = {
-  frontdesk: ['Front Desk · PC', 'Huéspedes por <span class="hl">dar de alta</span> y capturar', 'Da de alta a los huéspedes de cada grupo y genera su código QR para la estación de captura.'],
+  frontdesk: ['Front Desk · PC', 'Huéspedes por <span class="hl">dar de alta</span> y capturar', 'Da de alta a los huéspedes de cada grupo y genera su código QR para la pantalla de captura.'],
   grupos: ['Grupos y convenciones', 'Expedientes por <span class="hl">revisar</span>', 'Da de alta los grupos y revisa que los documentos de cada huésped estén completos y coincidan.'],
   credito: ['Crédito', 'Expedientes por <span class="hl">validar</span>', 'Valida el pago de cada expediente y registra el monto final de devolución del grupo.'],
   impuestos: ['Impuestos', 'Expedientes por <span class="hl">cerrar</span>', 'Revisión final en el orden del archivo físico.'],
@@ -540,7 +540,7 @@ function docCard(docs, tipo, num) {
     <div class="doc-b">${v
       ? `${vieja ? '<span class="oldtag">Versión anterior</span>' : ''}<button class="view" data-a="zoom" data-d="${v.id}" data-t="${tipo}" aria-label="Ampliar ${DOCS[tipo].label}"><img class="paper" loading="lazy" src="/api/documentos/${v.id}/imagen" alt="${DOCS[tipo].label}, versión ${v.version}"></button>`
       : `<div class="missing">${DOCS[tipo].opcional ? 'Sin capturar (opcional)' : 'Sin capturar'}</div>`}</div>
-    ${v ? `<div class="doc-f">v${v.version} capturada el ${fmt(v.capturado_en)} en ${esc(v.capturado_por_nombre || 'la estación de captura')}</div>` : ''}
+    ${v ? `<div class="doc-f">v${v.version} capturada el ${fmt(v.capturado_en)} por ${esc(v.capturado_por_nombre || 'la estación de captura')}</div>` : ''}
     ${v?.calidad?.length ? `<div class="doc-cal" role="note"><b>Se guardó con aviso de calidad:</b> ${v.calidad.map((x) => CALIDAD_TXT[x] || x).join(', ')}.${v.calidad_motivo ? ` <span>Motivo: ${esc(v.calidad_motivo)}</span>` : ''}</div>` : ''}
   </article>`;
 }
@@ -562,7 +562,7 @@ function accionesExp(e, codigo) {
       return wrap('Captura', `<p class="note">La captura ya se envió. El expediente está ${ESTADOS[e.estado].toLowerCase()}.</p>`);
     }
     const recap = e.recapturar?.length ? `<div class="notice">Se pidió recapturar: ${e.recapturar.map((t) => DOCS[t].label.toLowerCase()).join(', ')}.</div>` : '';
-    return wrap('Captura en iPad', `${recap}<p class="note">Genera un código QR y muéstralo en la estación de captura. Sirve una sola vez y vence a los 15 minutos.</p>
+    return wrap('Captura en iPad', `${recap}<p class="note">Genera un código QR y escanéalo en la pantalla de captura, o ábrela directo desde el código. Sirve una sola vez y vence a los 15 minutos.</p>
       <button class="btn primary block" data-a="qr" data-e="${e.id}">${codigo ? 'Ver QR activo' : 'Generar QR'}</button>
       ${admin ? `<div class="row">${motivo('no_aplica', 'Marcar No aplica')}</div>` : ''}`);
   }
@@ -920,8 +920,9 @@ function modalHTML() {
     inner = `<div class="modal" role="dialog" aria-label="Código de captura"><h2>Código de captura</h2>
       <div class="qrbox">${qrSVG(m.codigo)}<div class="stack gap-sm"><b>${esc(m.nombre)}</b><span class="muted">${esc(m.grupo)}</span>
         <span class="code">${esc(m.codigo)}</span><span class="timer ${restante < 180000 ? 'low' : ''}" data-vence="${esc(m.vence_en)}">Vence en ${mmss(restante)}</span>
-        <p class="note">Escanéalo en la estación de captura o escribe el código. Sirve una sola vez. El código no contiene datos del huésped.</p></div></div>
-      <div class="row end"><button class="btn" data-a="cerrar-modal">Cerrar</button></div></div>`;
+        <p class="note">Escanéalo en la pantalla de captura o escribe el código. Sirve una sola vez. El código no contiene datos del huésped.</p></div></div>
+      ${puedeCapturar() ? '<p class="note">¿Vas a tomar las fotos en este mismo equipo? Ábrelas directo, sin cerrar sesión ni escanear.</p>' : ''}
+      <div class="row end"><button class="btn" data-a="cerrar-modal">Cerrar</button>${puedeCapturar() ? `<button class="btn primary" data-a="qr-captura" data-c="${esc(m.codigo)}">Ir a tomar las fotos</button>` : ''}</div></div>`;
   }
   if (m.kind === 'zoom') {
     inner = `<div class="modal wide" role="dialog" aria-label="${esc(DOCS[m.t].label)}"><div class="row space-between"><h2>${esc(DOCS[m.t].label)}</h2>
@@ -1059,7 +1060,7 @@ function modalHTML() {
       <div class="field"><label for="un-nombre">Nombre completo</label><input type="text" id="un-nombre" maxlength="120" required></div>
       <div class="field"><label for="un-email">Correo</label><input type="text" id="un-email" maxlength="200" inputmode="email" autocapitalize="off" spellcheck="false" required placeholder="nombre@fairmont.com"></div>
       <div class="field"><label for="un-rol">Área</label><select id="un-rol" required><option value="">Elige el área</option>${opcionesRol()}</select>
-        <span class="note">Las estaciones de captura (iPad) llevan un usuario propio, por ejemplo "Estación Lobby 2".</span></div>
+        <span class="note">Front Desk y Administración capturan con su propia cuenta. El área "iPad de captura" es solo para un iPad fijo que no entra al tablero, por ejemplo "Estación Lobby 2".</span></div>
       ${campoClave('un-clave', 'Contraseña inicial')}
       <p class="err" hidden></p>
       <div class="row end"><button type="button" class="btn" data-a="cerrar-modal">Cancelar</button><button type="submit" class="btn primary">Dar de alta</button></div></form>`;
@@ -1182,7 +1183,7 @@ document.addEventListener('error', (ev) => {
 }, true);
 
 document.addEventListener('click', (ev) => {
-  if (!state.perfil || state.perfil.rol === 'ipad') return;
+  if (!state.perfil || enCaptura()) return;
   const el = ev.target.closest('[data-a]');
   if (!el) return;
   const d = el.dataset;
@@ -1207,6 +1208,11 @@ document.addEventListener('click', (ev) => {
     }
     case 'qr':
       mostrarQR(d.e);
+      break;
+    case 'qr-captura':
+      // La captura se abre con este mismo código: sigue siendo de un solo uso y con 15 minutos.
+      state.modal = null;
+      irA('captura', d.c);
       break;
     case 'filtro':
       ui.filtro[vista.datos.grupo.id] = d.k;
@@ -1296,7 +1302,7 @@ document.addEventListener('click', (ev) => {
 });
 
 document.addEventListener('submit', (ev) => {
-  if (!state.perfil || state.perfil.rol === 'ipad') return;
+  if (!state.perfil || enCaptura()) return;
   const f = ev.target.closest('[data-form]');
   if (!f) return;
   ev.preventDefault();
@@ -1334,6 +1340,7 @@ document.addEventListener('submit', (ev) => {
 });
 
 document.addEventListener('change', (ev) => {
+  if (enCaptura()) return;
   if (vista?.ruta.s === 'importar' && vista.datos && importar.manejarCambio(ev.target, vista.datos)) return;
   const c = ev.target.closest?.('[data-check]');
   if (c && vista?.datos?.expediente) {
@@ -1378,10 +1385,11 @@ document.addEventListener('change', (ev) => {
 });
 
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && state.modal && state.perfil?.rol !== 'ipad') cerrarModal();
+  if (ev.key === 'Escape' && state.modal && !enCaptura()) cerrarModal();
 });
 
 document.addEventListener('input', (ev) => {
+  if (enCaptura()) return;
   validarMotivo();
   if (ev.target.id === 'g-buscar' || ev.target.id === 'h-buscar') {
     const id = ev.target.id;
