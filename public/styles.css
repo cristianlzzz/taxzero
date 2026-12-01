@@ -479,3 +479,5 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 input[type=date]::-webkit-datetime-edit{padding:0}
 @media (pointer:coarse){input[type=date]{min-height:44px}}
+.doc-falta{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-align:center;min-height:160px;padding:20px;border:1px dashed var(--line-2);border-radius:12px;color:var(--muted);font-size:14px;width:100%}
+.doc-falta b{color:var(--ink);font-weight:600}

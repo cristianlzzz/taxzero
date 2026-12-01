@@ -585,7 +585,8 @@ app.post('/api/expedientes/:id/accion', async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const accion = String(b.accion || '');
   if (!ACCIONES[accion]) throw new ErrorApi(400, 'Acción no válida.');
-  exigir(c, ACCIONES[accion]);
+  // Administración puede hacer el paso de cualquier área.
+  exigir(c, ACCIONES[accion], 'admin');
   if (!ESTADOS.includes(b.estado)) throw new ErrorApi(400, 'Falta el estado del expediente.');
   const docs = Array.isArray(b.docs) ? b.docs.filter((d: string) => (TIPOS as readonly string[]).includes(d)) : null;
   const estado = await c.get('db').rpc<string>('revisar_expediente', {
