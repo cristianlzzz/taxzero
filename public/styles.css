@@ -492,3 +492,6 @@ input[type=date]::-webkit-datetime-edit{padding:0}
 @media (max-width:480px){.elegir-op{grid-template-columns:1fr}.elegir-op .op{min-height:0}}
 .center-row{justify-content:center}
 .station-bar .row{gap:12px}
+/* Barra de la captura: nombre en una línea (se corta con …) y botones juntos, también en iPhone */
+.station-bar .brand{display:block;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.station-bar > .row{flex:none;flex-wrap:nowrap}
