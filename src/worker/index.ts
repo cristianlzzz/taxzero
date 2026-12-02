@@ -13,7 +13,6 @@ type Vars = { db: Db; perfil: Perfil; tokens: Tokens };
 const COOKIE = 'tz_sesion';
 const PC: Rol[] = ['admin', 'grupos', 'frontdesk', 'credito', 'impuestos'];
 // Abren la pantalla de captura con su propia cuenta: Front Desk y Administración.
-// ('ipad' queda solo para el historial de las antiguas cuentas de estación.)
 const CAPTURA: Rol[] = ['frontdesk', 'admin'];
 const TIPOS = ['pasaporte', 'regcard', 'pago', 'fmm', 'constancia'] as const;
 const TIPOS_EVENTO = ['congreso', 'convencion', 'exposicion', 'feria'];
@@ -32,7 +31,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CODIGO = /^TZ-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const MAX_FOTO = 8 * 1024 * 1024;
 // Versión vigente del aviso de privacidad. Debe coincidir con src/client/aviso.js.
-const AVISO_VERSION = '2026-11-v1';
+const AVISO_VERSION = '2026-12-v2';
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
