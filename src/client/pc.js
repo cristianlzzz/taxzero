@@ -132,7 +132,7 @@ function crumbs(items) {
 }
 
 const ENCABEZADOS = {
-  frontdesk: ['Front Desk · PC', 'Huéspedes por <span class="hl">dar de alta</span> y capturar', 'Da de alta a los huéspedes de cada grupo y genera su código QR para la pantalla de captura.'],
+  frontdesk: ['Front Desk', 'Huéspedes por <span class="hl">dar de alta</span> y capturar', 'Da de alta a los huéspedes de cada grupo y genera su código QR para la pantalla de captura.'],
   grupos: ['Grupos y convenciones', 'Expedientes por <span class="hl">revisar</span>', 'Da de alta los grupos y revisa que los documentos de cada huésped estén completos y coincidan.'],
   credito: ['Crédito', 'Expedientes por <span class="hl">validar</span>', 'Valida el pago de cada expediente y registra el monto final de devolución del grupo.'],
   impuestos: ['Impuestos', 'Expedientes por <span class="hl">cerrar</span>', 'Revisión final en el orden del archivo físico.'],
@@ -585,7 +585,7 @@ function accionesExp(e, codigo) {
         <div class="row">${motivo('recaptura', 'Pedir recaptura')}${motivo('no_aplica', 'No aplica')}</div>${nota}`);
     }
     if (['pendiente', 'incompleta'].includes(e.estado)) {
-      return wrap('Esperando captura', `<p class="note">Front Desk genera el QR y el huésped pasa a la estación de captura.</p><div class="row">${motivo('no_aplica', 'Marcar No aplica')}</div>`);
+      return wrap('Esperando captura', `<p class="note">Front Desk genera el QR y se capturan los documentos en la pantalla de captura.</p><div class="row">${motivo('no_aplica', 'Marcar No aplica')}</div>`);
     }
     return wrap('Sin acciones', `<p class="note">Este expediente ya no está en Grupos.</p>`);
   }
@@ -801,10 +801,10 @@ function pantallaUsuarios({ usuarios = [], bitacora = [] }) {
   const yo = state.perfil.id;
   const filas = usuarios.map((u) => `<tr class="${u.activo ? '' : 'inactivo'}">
       <td class="t-main"><b>${esc(u.nombre)}</b>${u.id === yo ? ' <span class="muted">(tú)</span>' : ''}<span class="sub">${esc(u.email)}</span></td>
-      <td data-l="Área">${esc(ROLES[u.rol].label)} <span class="muted">· ${ROLES[u.rol].where}</span></td>
+      <td data-l="Área">${esc(ROLES[u.rol].label)}</td>
       <td data-l="Estado">${u.activo ? '<span class="pill done"><i></i>Activo</span>' : '<span class="pill na"><i></i>Desactivado</span>'}</td>
       <td class="muted num nw" data-l="Último acceso">${u.ultimo_acceso ? fmt(u.ultimo_acceso) : 'Nunca ha entrado'}</td>
-      <td class="tdact">${u.id === yo ? '' : `<button class="btn sm" data-a="usr-area" data-u="${u.id}">Cambiar área</button>
+      <td class="tdact">${u.id === yo ? '' : u.rol === 'ipad' ? '<span class="muted small">Se conserva solo por historial</span>' : `<button class="btn sm" data-a="usr-area" data-u="${u.id}">Cambiar área</button>
         <button class="btn sm" data-a="usr-clave" data-u="${u.id}">Restablecer contraseña</button>
         ${u.activo ? `<button class="btn sm warn" data-a="usr-estado" data-u="${u.id}" data-v="0">Desactivar</button>` : `<button class="btn sm" data-a="usr-estado" data-u="${u.id}" data-v="1">Reactivar</button>`}`}</td></tr>`).join('');
   return `<section class="page-head"><div><p class="eyebrow">Administración</p><h1>Usuarios y <span class="hl">áreas</span></h1>
@@ -833,7 +833,8 @@ const campoClave = (id, label) => `<div class="field"><label for="${id}">${label
   <div class="row nowrap"><input type="text" id="${id}" maxlength="72" autocomplete="new-password" spellcheck="false" class="mono-in" required><button type="button" class="btn sm" data-a="gen-clave" data-t="${id}">Generar</button></div>
   <span class="note">Al menos 10 caracteres, con letras y números. Entrégala a la persona en privado; podrá cambiarla desde "Cambiar contraseña".</span></div>`;
 
-const opcionesRol = (sel) => Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${esc(r.label)} (${r.where})</option>`).join('');
+// Las cuentas de estación (área iPad) ya no se asignan: cada persona captura con su cuenta.
+const opcionesRol = (sel) => Object.entries(ROLES).filter(([k]) => k !== 'ipad').map(([k, r]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${esc(r.label)}</option>`).join('');
 
 async function enviarUsuario(f, url, datos, msg) {
   const err = f.querySelector('.err');
@@ -1060,7 +1061,7 @@ function modalHTML() {
       <div class="field"><label for="un-nombre">Nombre completo</label><input type="text" id="un-nombre" maxlength="120" required></div>
       <div class="field"><label for="un-email">Correo</label><input type="text" id="un-email" maxlength="200" inputmode="email" autocapitalize="off" spellcheck="false" required placeholder="nombre@fairmont.com"></div>
       <div class="field"><label for="un-rol">Área</label><select id="un-rol" required><option value="">Elige el área</option>${opcionesRol()}</select>
-        <span class="note">Front Desk y Administración capturan con su propia cuenta. El área "iPad de captura" es solo para un iPad fijo que no entra al tablero, por ejemplo "Estación Lobby 2".</span></div>
+        <span class="note">Front Desk y Administración capturan los documentos en el iPad con su propia cuenta.</span></div>
       ${campoClave('un-clave', 'Contraseña inicial')}
       <p class="err" hidden></p>
       <div class="row end"><button type="button" class="btn" data-a="cerrar-modal">Cancelar</button><button type="submit" class="btn primary">Dar de alta</button></div></form>`;
@@ -1085,7 +1086,7 @@ function modalHTML() {
         <p>Podrá volver a entrar con su contraseña actual, en el área ${esc(ROLES[usr.rol].label)}.</p><p class="err" hidden></p>
         <div class="row end"><button type="button" class="btn" data-a="cerrar-modal">Cancelar</button><button type="submit" class="btn primary">Reactivar</button></div></form>`
       : `<form class="modal" data-form="usr-estado" novalidate><h2>Desactivar usuario</h2><p class="muted">${esc(usr.nombre)} · ${esc(usr.email)}</p>
-        <div class="field"><label for="ue-motivo">Motivo</label><select id="ue-motivo"><option value="">Elige un motivo</option><option>Ya no trabaja en el hotel</option><option>Cambió de departamento</option><option>Estación de captura fuera de servicio</option><option>Acceso comprometido</option></select></div>
+        <div class="field"><label for="ue-motivo">Motivo</label><select id="ue-motivo"><option value="">Elige un motivo</option><option>Ya no trabaja en el hotel</option><option>Cambió de departamento</option><option>Acceso comprometido</option></select></div>
         <p class="note">No se borra nada: su nombre sigue en las bitácoras. Se cierran sus sesiones abiertas y no podrá entrar hasta que lo reactives.</p>
         <p class="err" hidden></p>
         <div class="row end"><button type="button" class="btn" data-a="cerrar-modal">Cancelar</button><button type="submit" class="btn warn">Desactivar</button></div></form>`;

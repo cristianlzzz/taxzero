@@ -12,8 +12,9 @@ type Vars = { db: Db; perfil: Perfil; tokens: Tokens };
 
 const COOKIE = 'tz_sesion';
 const PC: Rol[] = ['admin', 'grupos', 'frontdesk', 'credito', 'impuestos'];
-// Abren la pantalla de captura: las estaciones iPad y, con su propia cuenta, Front Desk y Administración.
-const CAPTURA: Rol[] = ['ipad', 'frontdesk', 'admin'];
+// Abren la pantalla de captura con su propia cuenta: Front Desk y Administración.
+// ('ipad' queda solo para el historial de las antiguas cuentas de estación.)
+const CAPTURA: Rol[] = ['frontdesk', 'admin'];
 const TIPOS = ['pasaporte', 'regcard', 'pago', 'fmm', 'constancia'] as const;
 const TIPOS_EVENTO = ['congreso', 'convencion', 'exposicion', 'feria'];
 const DOCS_GRUPO = ['contrato', 'agenda', 'salones', 'asistentes', 'organizador', 'constancias', 'rooming'];
@@ -727,7 +728,7 @@ app.get('/api/documentos/:id/imagen', async (c) => {
   });
 });
 
-// ------------------------------------------------------------------ estación de captura (iPad)
+// ------------------------------------------------------------------ captura de documentos
 app.post('/api/captura/iniciar', async (c) => {
   exigir(c, ...CAPTURA);
   const b = await c.req.json().catch(() => ({}));
@@ -790,7 +791,8 @@ app.post('/api/captura/:codigo/finalizar', async (c) => {
 });
 
 // ------------------------------------------------------------------ usuarios (Administración)
-const ROLES: Rol[] = ['admin', 'grupos', 'frontdesk', 'ipad', 'credito', 'impuestos'];
+// Áreas que se pueden asignar. Las cuentas de estación (iPad) ya no se dan de alta.
+const ROLES: Rol[] = ['admin', 'grupos', 'frontdesk', 'credito', 'impuestos'];
 function rolValido(v: unknown): Rol {
   if (!ROLES.includes(v as Rol)) throw new ErrorApi(400, 'Elige el área.');
   return v as Rol;
