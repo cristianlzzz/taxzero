@@ -13,11 +13,10 @@ export const state = {
   modo: leerModo(), // 'tablero' o 'captura' para quien puede usar las dos pantallas
 };
 
-// Front Desk y Administración usan su misma cuenta para el tablero y para la captura de
-// documentos. Las cuentas de estación (área iPad) solo abren la captura.
+// Front Desk y Administración usan su misma cuenta para el tablero y para la captura de documentos.
 const CAPTURAN = ['frontdesk', 'admin'];
 export const puedeCapturar = () => CAPTURAN.includes(state.perfil?.rol);
-export const enCaptura = () => !!state.perfil && (state.perfil.rol === 'ipad' || (puedeCapturar() && state.modo === 'captura'));
+export const enCaptura = () => puedeCapturar() && state.modo === 'captura';
 
 // La pantalla elegida se recuerda solo en esta pestaña, para que al recargar no se pierda.
 function leerModo() {
@@ -116,7 +115,6 @@ async function entrar(form) {
     const { perfil } = await api('POST', '/api/sesion', { email, clave }, { onUnauthorized: false });
     state.perfil = perfil;
     guardarModo(null);
-    if (location.hash && perfil.rol === 'ipad') location.hash = '';
     render();
   } catch (e) {
     err.hidden = false;
@@ -219,9 +217,9 @@ export function header() {
   return `<header class="top"><div class="wrap top-in">
     <a class="brand" href="#/">${ICONO}Taxzero<small>Expedientes tax free</small></a>
     <nav class="roles" aria-label="Secciones">${secciones(p.rol).map(([h, t]) => `<a class="tab" href="#${h}" aria-selected="${seccionActual() === h}">${t}</a>`).join('')}${puedeCapturar() ? '<button type="button" class="tab tab-captura" data-a="ir-captura">Ir a captura</button>' : ''}</nav>
-    <div class="who"><span class="avatar">${esc(ini)}</span><span>${esc(p.nombre)}<br><small>${esc(r.label)} · ${r.where} · <button class="linkbtn" data-a="miclave">Cambiar contraseña</button> · <button class="linkbtn" data-a="salir">Cerrar sesión</button></small></span></div>
+    <div class="who"><span class="avatar">${esc(ini)}</span><span>${esc(p.nombre)}<br><small>${esc(r.label)} · <button class="linkbtn" data-a="miclave">Cambiar contraseña</button> · <button class="linkbtn" data-a="salir">Cerrar sesión</button></small></span></div>
     <details class="who-m"><summary aria-label="Mi cuenta"><span class="avatar">${esc(ini)}</span><span class="who-m-t">Mi cuenta</span></summary>
-      <div class="who-m-panel"><p><b>${esc(p.nombre)}</b><br><span class="muted">${esc(r.label)} · ${r.where}</span></p>
+      <div class="who-m-panel"><p><b>${esc(p.nombre)}</b><br><span class="muted">${esc(r.label)}</span></p>
         <button class="btn block" data-a="miclave">Cambiar contraseña</button><button class="btn block" data-a="salir">Cerrar sesión</button></div></details>
   </div></header>`;
 }

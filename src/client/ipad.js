@@ -1,9 +1,9 @@
-// Estación de captura en iPad. Solo escanea el código del huésped y toma las fotos
+// Pantalla de captura (iPad). Solo escanea el código del huésped y toma las fotos
 // de sus documentos; no muestra listas de huéspedes ni datos de otros expedientes.
 import { DOCS, FMM_TIPOS } from './catalogos.js';
 import { api, esc, mmss } from './util.js';
 import { PROBLEMAS, procesarFoto } from './imagen.js';
-import { enCaptura, puedeCapturar, state } from './main.js';
+import { enCaptura, state } from './main.js';
 import qrcode from 'qrcode-generator';
 import { AVISO_BORRADOR, AVISO_HUESPED, AVISO_VERSION, RUTA_AVISO, avisoHTML } from './aviso.js';
 
@@ -58,14 +58,14 @@ function pintar() {
 // Mientras hay un huésped en captura no se ofrece salir, para no dejar fotos a medias.
 function barraAcciones() {
   if (!['scan', 'error', 'done'].includes(fd.step) || fd.cargando) return '';
-  const tablero = puedeCapturar() ? '<button class="btn sm" data-a="ir-tablero">Ir al tablero</button>' : '';
+  const tablero = '<button class="btn sm" data-a="ir-tablero">Ir al tablero</button>';
   return `<span class="row">${tablero}<button class="linkbtn" data-a="salir">Cerrar sesión</button></span>`;
 }
 
 // ------------------------------------------------------------------ pantallas
 function cuerpo() {
   if (fd.step === 'scan') {
-    return `<div class="fd-top"><div><p class="eyebrow">${state.perfil?.rol === 'ipad' ? 'Estación de captura' : 'Captura de documentos'}</p><h1>Escanea el QR del huésped</h1>
+    return `<div class="fd-top"><div><p class="eyebrow">Captura de documentos</p><h1>Escanea el QR del huésped</h1>
         <p class="muted">Front Desk genera el código desde el tablero. Sirve una sola vez y vence a los 15 minutos.</p></div></div>
       <div class="vf" id="vf"><video id="cam" playsinline muted autoplay></video><span class="tag">Cámara</span>
         <div class="guide qr-target"><span></span><span></span><span></span><span></span></div><div class="scan"></div>
@@ -91,7 +91,7 @@ function cuerpo() {
   return '';
 }
 
-const volverTablero = () => (puedeCapturar() ? '<button class="btn lg" data-a="ir-tablero">Volver al tablero</button>' : '');
+const volverTablero = () => '<button class="btn lg" data-a="ir-tablero">Volver al tablero</button>';
 
 // El huésped lee y acepta el aviso de privacidad antes de cualquier foto.
 function qrAviso() {
@@ -268,7 +268,7 @@ async function iniciarCamara() {
     camara.stream = stream;
     video.srcObject = stream;
     await video.play().catch(() => undefined);
-    // El lector de QR se descarga solo en la estación de captura.
+    // El lector de QR se descarga solo en la pantalla de captura.
     const { default: jsQR } = await import('jsqr');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });

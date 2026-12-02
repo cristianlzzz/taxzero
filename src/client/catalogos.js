@@ -1,11 +1,11 @@
 // Catálogos de la app. Textos en español.
 export const ROLES = {
-  admin: { label: 'Administración', where: 'PC' },
-  grupos: { label: 'Grupos', where: 'PC' },
-  frontdesk: { label: 'Front Desk', where: 'PC e iPad' },
-  ipad: { label: 'iPad de captura', where: 'iPad' },
-  credito: { label: 'Crédito', where: 'PC' },
-  impuestos: { label: 'Impuestos', where: 'PC' },
+  admin: { label: 'Administración' },
+  grupos: { label: 'Grupos' },
+  frontdesk: { label: 'Front Desk' },
+  ipad: { label: 'Estación de captura (ya no se usa)' },
+  credito: { label: 'Crédito' },
+  impuestos: { label: 'Impuestos' },
 };
 export const ESTADOS = {
   pendiente: 'Pendiente de captura', incompleta: 'Captura incompleta', rev_grupos: 'En revisión de Grupos',

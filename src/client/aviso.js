@@ -3,7 +3,7 @@
 // usuarios lo vuelven a aceptar al entrar y cada huésped acepta la versión vigente.
 // Los datos entre {{ }} están pendientes de confirmar y se muestran resaltados.
 
-export const AVISO_VERSION = '2026-11-v1';
+export const AVISO_VERSION = '2026-12-v2';
 export const AVISO_BORRADOR = false;
 export const RUTA_AVISO = '#/aviso-de-privacidad';
 
@@ -31,7 +31,7 @@ export const AVISO_INTEGRAL = {
       ['Sus derechos (ARCO) y cómo revocar su consentimiento',
         `Usted puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento, así como revocar su consentimiento o limitar su uso, escribiendo a ${CORREO}. Indique su nombre, el grupo o evento, lo que solicita y adjunte una identificación. Le responderemos en un máximo de 20 días hábiles. Si revoca su consentimiento o se opone, el hotel no podrá tramitar el beneficio fiscal a su favor, sin perjuicio de conservar lo que la ley obligue.`],
       ['Cambios a este aviso',
-        'Cualquier cambio se publicará en esta misma página y se le presentará en la estación de captura antes de recabar sus documentos.'],
+        'Cualquier cambio se publicará en esta misma página y se le presentará en la pantalla de captura antes de recabar sus documentos.'],
     ],
   },
   en: {
@@ -52,7 +52,7 @@ export const AVISO_INTEGRAL = {
       ['Your rights and how to withdraw consent',
         `You may access, correct or cancel your data, object to its use, withdraw your consent or limit its use by writing to ${CORREO}. Include your name, group or event, your request and a copy of your ID. We will reply within 20 business days. If you withdraw your consent or object, the hotel will not be able to process the tax benefit for you, although it will keep what the law requires.`],
       ['Changes to this notice',
-        'Any change will be published on this same page and shown to you at the capture station before your documents are collected.'],
+        'Any change will be published on this same page and shown to you on the capture screen before your documents are collected.'],
     ],
   },
 };
